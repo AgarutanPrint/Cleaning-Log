@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cleaning Log Book</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700;800&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --teal:#2F9C8F;
+    --teal-deep:#217267;
+    --amber:#E3A23C;
+    --cream:#FAFAF7;
+    --paper:#FFFFFF;
+    --ink:#2B2E2D;
+    --ink-soft:#8A8D8B;
+    --line:rgba(47,156,143,0.16);
+    --shadow: 0 16px 36px rgba(43,46,45,0.10);
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    font-family:'Nunito', sans-serif;
+    background: radial-gradient(circle at 15% 0%, #EAF6F3 0%, var(--cream) 45%);
+    color:var(--ink);
+    min-height:100vh;
+    display:flex; flex-direction:column; align-items:center;
+  }
+  h1,h2,h3,.display{font-family:'Poppins', sans-serif;}
+  .app{
+    width:100%; max-width:560px; min-height:100vh;
+    display:flex; flex-direction:column; position:relative;
+    background:var(--paper); box-shadow:var(--shadow);
+  }
+
+  .topbar{
+    display:flex; align-items:center; justify-content:space-between;
+    padding:14px 18px; background:var(--teal); color:#fff;
+    position:sticky; top:0; z-index:30;
+  }
+  .topbar .brand{display:flex; align-items:center; gap:8px; font-weight:800; font-size:15px;}
+  .topbar .brand .ic{font-size:18px;}
+  .topbar-actions{display:flex; gap:8px;}
+  .icon-btn{
+    border:none; background:rgba(255,255,255,0.18); color:#fff;
+    width:34px;height:34px;border-radius:50%;
+    display:flex;align-items:center;justify-content:center;
+    cursor:pointer;font-size:15px; transition:background .2s, transform .2s;
+  }
+  .icon-btn:hover{background:rgba(255,255,255,0.3); transform:scale(1.05);}
+  .back-btn{
+    border:none; background:rgba(255,255,255,0.18); color:#fff;
+    padding:8px 14px; border-radius:999px; font-weight:800; font-size:13px;
+    cursor:pointer; display:flex; align-items:center; gap:6px;
+  }
+
+  .content{flex:1; padding:18px 16px 40px;}
+
+  .hero{
+    display:flex; align-items:center; gap:14px;
+    background:linear-gradient(135deg, var(--teal), var(--teal-deep));
+    border-radius:22px; padding:16px 18px; color:#fff; margin-bottom:16px;
+    box-shadow:var(--shadow);
+  }
+  .hero .em{font-size:38px; flex:none;}
+  .hero .txt h1{margin:0; font-size:18px; line-height:1.2;}
+  .hero .txt p{margin:4px 0 0; font-size:12px; opacity:.88;}
+
+  .new-btn{
+    width:100%; border:none; background:var(--amber); color:#3A2A0E;
+    font-family:'Poppins'; font-weight:700; font-size:14.5px;
+    padding:13px; border-radius:14px; cursor:pointer; margin-bottom:16px;
+    box-shadow:0 10px 20px rgba(227,162,60,0.3); transition:transform .15s;
+    display:flex; align-items:center; justify-content:center; gap:8px;
+  }
+  .new-btn:hover{transform:translateY(-2px);}
+
+  .empty-state{ text-align:center; padding:40px 20px; color:var(--ink-soft); }
+  .empty-state .g{font-size:40px; margin-bottom:8px;}
+  .empty-state h3{margin:0 0 6px; color:var(--ink);}
+  .empty-state p{font-size:13px; line-height:1.5;}
+
+  .entry-list{display:flex; flex-direction:column; gap:12px;}
+  .entry-card{
+    background:var(--cream); border-radius:18px; padding:14px 16px;
+    display:flex; align-items:center; gap:12px; cursor:pointer;
+    border:2px solid transparent; transition:border-color .15s, transform .15s;
+    position:relative;
+  }
+  .entry-card:hover{border-color:var(--teal); transform:translateX(2px);}
+  .entry-card .ring{
+    width:48px; height:48px; border-radius:50%; flex:none; position:relative;
+    display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:800; color:var(--teal-deep);
+  }
+  .entry-card .info{flex:1; min-width:0;}
+  .entry-card .info .name{font-weight:800; font-size:15px; color:var(--ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .entry-card .info .meta{font-size:12px; color:var(--ink-soft); margin-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .entry-card .del{
+    position:absolute; top:8px; right:8px; border:none; background:transparent;
+    color:var(--ink-soft); font-size:13px; cursor:pointer; padding:4px;
+  }
+
+  .top-fields{
+    background:var(--paper); border:1px solid var(--line); border-radius:18px;
+    padding:16px; margin-bottom:16px; box-shadow:0 6px 16px rgba(43,46,45,0.05);
+  }
+  .two-col{display:grid; grid-template-columns:1fr 1fr; gap:12px;}
+  .field{margin-bottom:12px;}
+  .field:last-child{margin-bottom:0;}
+  .field label{
+    display:block; font-size:11px; font-weight:800; color:var(--ink-soft);
+    text-transform:uppercase; letter-spacing:.4px; margin-bottom:5px;
+  }
+  .field input[type="text"], .field textarea{
+    width:100%; border:2px solid var(--line); border-radius:12px;
+    padding:9px 11px; font-size:14px; font-family:'Nunito'; color:var(--ink);
+    background:var(--cream); transition:border-color .15s;
+  }
+  .field input[type="text"]:focus, .field textarea:focus{outline:none; border-color:var(--teal);}
+  .field textarea{resize:vertical; min-height:60px; line-height:1.4;}
+
+  .progress-wrap{ margin-bottom:16px; }
+  .progress-bar-bg{ background:var(--line); border-radius:999px; height:10px; overflow:hidden; }
+  .progress-bar-fill{ background:var(--teal); height:100%; border-radius:999px; transition:width .25s; }
+  .progress-label{ font-size:12px; font-weight:800; color:var(--teal-deep); margin-top:6px; text-align:center; }
+
+  .section-block{
+    background:var(--paper); border:1px solid var(--line); border-radius:18px;
+    margin-bottom:14px; overflow:hidden; box-shadow:0 6px 16px rgba(43,46,45,0.05);
+  }
+  .section-header{
+    display:flex; align-items:center; justify-content:space-between;
+    padding:14px 16px; cursor:pointer; background:var(--cream);
+  }
+  .section-header h2{
+    font-size:14px; margin:0; color:var(--teal-deep);
+    text-transform:uppercase; letter-spacing:.4px; font-weight:800;
+  }
+  .section-header .count{font-size:11.5px; color:var(--ink-soft); font-weight:800;}
+  .section-header .chev{ font-size:12px; color:var(--ink-soft); transition:transform .2s; }
+  .section-header .chev.open{ transform:rotate(90deg); }
+  .section-body{ padding:14px 16px; display:none; }
+  .section-body.open{ display:block; }
+
+  .sub-block{ margin-bottom:16px; }
+  .sub-block:last-child{ margin-bottom:0; }
+  .sub-title{ font-size:12px; font-weight:800; color:var(--ink-soft); text-transform:uppercase; letter-spacing:.4px; margin-bottom:8px; }
+  .check-item{
+    display:flex; align-items:center; gap:10px; padding:8px 0;
+    border-bottom:1px solid var(--line); cursor:pointer;
+  }
+  .check-item:last-child{ border-bottom:none; }
+  .check-box{
+    width:22px; height:22px; border-radius:7px; border:2px solid var(--line);
+    flex:none; display:flex; align-items:center; justify-content:center;
+    font-size:13px; color:#fff; transition:all .15s; background:var(--cream);
+  }
+  .check-box.checked{ background:var(--teal); border-color:var(--teal-deep); }
+  .check-label{ font-size:14px; color:var(--ink); transition:color .15s, text-decoration .15s; }
+  .check-item.checked .check-label{ color:var(--ink-soft); text-decoration:line-through; }
+
+  .export-btn{
+    width:100%; border:2px solid var(--teal); background:#fff; color:var(--teal-deep);
+    font-family:'Nunito'; font-weight:800; font-size:13.5px;
+    padding:11px; border-radius:14px; cursor:pointer; margin-bottom:16px;
+    display:flex; align-items:center; justify-content:center; gap:8px;
+    transition:background .15s, color .15s;
+  }
+  .export-btn:hover{background:var(--teal); color:#fff;}
+
+  .save-note{ text-align:center; font-size:11px; color:var(--ink-soft); margin-top:6px; }
+
+  .modal-backdrop{
+    position:fixed; inset:0; background:rgba(43,46,45,0.5);
+    display:none; align-items:center; justify-content:center; z-index:60; padding:20px;
+  }
+  .modal-backdrop.show{display:flex;}
+  .modal{background:#fff; border-radius:20px; padding:22px; max-width:340px; text-align:center;}
+  .modal h3{margin-top:0; font-family:'Poppins';}
+  .modal .row{display:flex; gap:10px; margin-top:16px;}
+  .modal button{flex:1; border:none; padding:11px; border-radius:999px; font-weight:800; cursor:pointer;}
+  .modal .confirm{background:var(--teal); color:#fff;}
+  .modal .cancel{background:var(--cream); color:var(--ink);}
+
+  /* ---------- PRINT / PDF EXPORT ---------- */
+  #printArea{display:none;}
+  @media print{
+    body *{ visibility:hidden; }
+    #printArea, #printArea *{ visibility:visible; }
+    #printArea{ display:block; position:absolute; left:0; top:0; width:100%; padding:0; }
+    @page{ margin:12mm; }
+  }
+  .print-page{ font-family:'Nunito', sans-serif; color:#2B2E2D; }
+  .print-page .p-header{ text-align:center; margin-bottom:14px; }
+  .print-page .p-header h1{ font-family:'Poppins'; font-size:20px; color:var(--teal-deep); margin:0 0 2px; }
+  .print-meta{ font-size:11.5px; margin-bottom:12px; display:flex; gap:16px; flex-wrap:wrap; }
+  .print-meta b{ color:var(--teal-deep); }
+  .print-section{ margin-bottom:14px; break-inside:avoid; }
+  .print-section h2{
+    font-size:12px; text-transform:uppercase; letter-spacing:1px; color:#fff;
+    background:var(--teal); padding:5px 10px; border-radius:6px; margin:0 0 8px;
+  }
+  .print-cols{ display:grid; grid-template-columns:repeat(3,1fr); gap:14px; }
+  .print-sub h3{ font-size:11px; color:var(--teal-deep); margin:0 0 6px; text-transform:uppercase; }
+  .print-sub ul{ list-style:none; margin:0; padding:0; }
+  .print-sub li{ font-size:11px; padding:3px 0; border-bottom:1px dotted #ddd; }
+  .print-sub li .box{ display:inline-block; width:10px; height:10px; border:1px solid #888; margin-right:6px; text-align:center; line-height:9px; font-size:9px; }
+  .print-footer{ text-align:center; font-size:9.5px; color:var(--ink-soft); margin-top:16px; }
+
+  @media (max-width:380px){
+    .two-col{ grid-template-columns:1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <div class="topbar">
+    <div id="topbarLeft" class="brand"><span class="ic">🧹</span><span>Cleaning Log Book</span></div>
+    <div class="topbar-actions" id="topbarActions">
+      <button class="icon-btn" id="clearAllBtn" title="Clear all logs">↺</button>
+    </div>
+  </div>
+  <div class="content" id="content"></div>
+</div>
+
+<div id="printArea"></div>
+
+<div class="modal-backdrop" id="confirmModal">
+  <div class="modal">
+    <h3 id="confirmTitle">Are you sure?</h3>
+    <p id="confirmBody" style="font-size:13px;color:var(--ink-soft)"></p>
+    <div class="row">
+      <button class="cancel" id="confirmCancel">Cancel</button>
+      <button class="confirm" id="confirmOk">Yes, do it</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const LOGS_KEY = 'cleaning-log:entries';
+
+const SECTIONS = [
+  { name:'General Cleaning', subs:[
+    { label:'Dust', items:['Surface','Furniture','Shelves','Decorative Items','Others'] },
+    { label:'Wipe / Mop', items:['Light Switches','Door Handles','Others','Floors','Entryways'] },
+    { label:'Vacuum / Sweep', items:['Floors','Carpets','Rugs','Others'] }
+  ]},
+  { name:'Kitchen, Bathroom & Bedroom', subs:[
+    { label:'Kitchen', items:['Countertops','Faucet/Sink','Stove','Oven','Microwave','Refrigerator','Dishwasher','Other Appliances'] },
+    { label:'Bathroom', items:['Toilet','Faucet/Sink','Bathtub/Shower','Mirrors','Bathroom Cabinets','Surfaces','Floor'] },
+    { label:'Bedroom', items:['Bed Sheets','Pillowcases','Organize Closets','Others'] }
+  ]},
+  { name:'Living Room, Dining & Laundry', subs:[
+    { label:'Living Room', items:['Coffee Tables','Shelves','Sofas','Chairs','Cushions','Glass Surfaces','TV Screens'] },
+    { label:'Dining Area', items:['Dining Table','Chairs','Glassware','Dishes','Others'] },
+    { label:'Laundry Room', items:['Washing Machine','Dryer','Countertops','Shelves','Floor'] }
+  ]},
+  { name:'Additional Tasks', subs:[
+    { label:'Fixtures & Trim', items:['Windows','Window Sills','Ceiling Fans','Light Fixtures','Baseboards','Moldings'] },
+    { label:'Common Areas', items:['Stairs','Hallways','Outdoor Areas','Others'] },
+    { label:'Laundry Tasks', items:['Tidy Up Rooms','Wash Laundry','Iron Clothes','Fold Clean Clothes'] }
+  ]}
+];
+
+const TOTAL_ITEMS = SECTIONS.reduce((sum,sec)=>sum + sec.subs.reduce((s2,sub)=>s2+sub.items.length,0), 0);
+
+function checkKey(si,bi,ii){ return `s${si}-b${bi}-i${ii}`; }
+
+function blankEntry(){
+  return {
+    id:'c'+Date.now()+Math.random().toString(36).slice(2,7),
+    createdAt: Date.now(),
+    name:'', date:'', startTime:'', endTime:'', notes:'',
+    checks:{}
+  };
+}
+
+let entries = [];
+let view = 'list'; // 'list' | 'entry'
+let currentId = null;
+let openSections = {0:true};
+
+function loadAll(){
+  try{ const raw = localStorage.getItem(LOGS_KEY); entries = raw ? JSON.parse(raw) : []; }
+  catch(e){ entries = []; }
+}
+function saveEntries(){ try{ localStorage.setItem(LOGS_KEY, JSON.stringify(entries)); }catch(e){console.error(e);} }
+function getEntry(id){ return entries.find(e=>e.id===id); }
+
+function el(tag, cls, html){
+  const e = document.createElement(tag);
+  if(cls) e.className = cls;
+  if(html!==undefined) e.innerHTML = html;
+  return e;
+}
+function escapeHtml(str){
+  return String(str==null?'':str).replace(/[&<>"']/g, s=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[s]));
+}
+function countChecked(entry){
+  return Object.values(entry.checks||{}).filter(Boolean).length;
+}
+
+function render(){
+  const content = document.getElementById('content');
+  content.innerHTML = '';
+  const topbarLeft = document.getElementById('topbarLeft');
+  const topbarActions = document.getElementById('topbarActions');
+
+  if(view==='list'){
+    topbarLeft.innerHTML = `<span class="ic">🧹</span><span>Cleaning Log Book</span>`;
+    topbarActions.innerHTML = `<button class="icon-btn" id="clearAllBtn" title="Clear all logs">↺</button>`;
+    document.getElementById('clearAllBtn').addEventListener('click', confirmClearAll);
+    content.appendChild(renderList());
+  } else {
+    const entry = getEntry(currentId);
+    topbarLeft.innerHTML = `<button class="back-btn" id="backBtn">‹ Log Book</button>`;
+    topbarActions.innerHTML = `<button class="icon-btn" id="printEntryBtn" title="Export / Print as PDF">🖨️</button><button class="icon-btn" id="deleteEntryBtn" title="Delete this log">🗑</button>`;
+    document.getElementById('backBtn').addEventListener('click', ()=>{ view='list'; render(); });
+    document.getElementById('printEntryBtn').addEventListener('click', ()=>exportEntryPDF(entry));
+    document.getElementById('deleteEntryBtn').addEventListener('click', ()=>confirmDeleteEntry(entry.id));
+    content.appendChild(renderEntryForm(entry));
+  }
+}
+
+// ---------- LIST VIEW ----------
+function renderList(){
+  const wrap = el('div');
+
+  const hero = el('div','hero');
+  hero.innerHTML = `
+    <div class="em">🧽</div>
+    <div class="txt">
+      <h1>Cleaning Log Book</h1>
+      <p>${entries.length} log${entries.length===1?'':'s'} recorded</p>
+    </div>
+  `;
+  wrap.appendChild(hero);
+
+  const newBtn = el('button','new-btn','+ Start New Cleaning Log');
+  newBtn.addEventListener('click', ()=>{
+    const e = blankEntry();
+    entries.unshift(e);
+    saveEntries();
+    currentId = e.id;
+    view = 'entry';
+    openSections = {0:true};
+    render();
+  });
+  wrap.appendChild(newBtn);
+
+  if(entries.length===0){
+    const empty = el('div','empty-state');
+    empty.innerHTML = `<div class="g">🧼</div><h3>No logs yet</h3><p>Tap "Start New Cleaning Log" to check off your first cleaning session.</p>`;
+    wrap.appendChild(empty);
+    return wrap;
+  }
+
+  const list = el('div','entry-list');
+  entries
+    .slice()
+    .sort((a,b)=> (b.updatedAt||b.createdAt) - (a.updatedAt||a.createdAt))
+    .forEach(entry=>{
+      const card = el('div','entry-card');
+      const done = countChecked(entry);
+      const pct = Math.round((done/TOTAL_ITEMS)*100);
+      const name = entry.name || 'Unnamed session';
+      const metaParts = [entry.date, (entry.startTime||entry.endTime) ? `${entry.startTime||'?'}–${entry.endTime||'?'}` : ''].filter(Boolean);
+      const meta = metaParts.length ? metaParts.join(' · ') : 'No details yet';
+      card.innerHTML = `
+        <div class="ring" style="background:conic-gradient(var(--teal) ${pct*3.6}deg, var(--line) 0deg)">
+          <div style="width:34px;height:34px;border-radius:50%;background:var(--paper);display:flex;align-items:center;justify-content:center;">${pct}%</div>
+        </div>
+        <div class="info">
+          <div class="name">${escapeHtml(name)}</div>
+          <div class="meta">${escapeHtml(meta)}</div>
+        </div>
+        <button class="del" data-id="${entry.id}" title="Delete">✕</button>
+      `;
+      card.addEventListener('click', (e)=>{
+        if(e.target.closest('.del')) return;
+        currentId = entry.id; view='entry'; openSections = {0:true}; render();
+      });
+      card.querySelector('.del').addEventListener('click', (e)=>{
+        e.stopPropagation();
+        confirmDeleteEntry(entry.id);
+      });
+      list.appendChild(card);
+    });
+  wrap.appendChild(list);
+  return wrap;
+}
+
+// ---------- ENTRY FORM ----------
+function renderEntryForm(entry){
+  const wrap = el('div');
+  function touch(){ entry.updatedAt = Date.now(); saveEntries(); }
+
+  const exportBtn = el('button','export-btn','🖨️ Export / Print This Log');
+  exportBtn.addEventListener('click', ()=>exportEntryPDF(entry));
+  wrap.appendChild(exportBtn);
+
+  // top fields
+  const topFields = el('div','top-fields');
+  function textField(container, key, labelText, opts={}){
+    const f = el('div','field');
+    f.innerHTML = `<label>${labelText}</label>`;
+    const inputEl = opts.textarea ? el('textarea') : el('input');
+    if(!opts.textarea) inputEl.type = 'text';
+    inputEl.value = entry[key] || '';
+    if(opts.placeholder) inputEl.placeholder = opts.placeholder;
+    inputEl.addEventListener('input', ()=>{ entry[key] = inputEl.value; touch(); });
+    f.appendChild(inputEl);
+    container.appendChild(f);
+  }
+  textField(topFields, 'name', 'Name', {placeholder:'Who is cleaning?'});
+  const row = el('div','two-col');
+  topFields.appendChild(row);
+  textField(row, 'date', 'Date');
+  textField(row, 'startTime', 'Start Time');
+  const row2 = el('div','two-col');
+  topFields.appendChild(row2);
+  textField(row2, 'endTime', 'End Time');
+  wrap.appendChild(topFields);
+
+  // progress
+  const progWrap = el('div','progress-wrap');
+  const progBg = el('div','progress-bar-bg');
+  const progFill = el('div','progress-bar-fill');
+  progBg.appendChild(progFill);
+  progWrap.appendChild(progBg);
+  const progLabel = el('div','progress-label');
+  progWrap.appendChild(progLabel);
+  function updateProgress(){
+    const done = countChecked(entry);
+    const pct = Math.round((done/TOTAL_ITEMS)*100);
+    progFill.style.width = pct+'%';
+    progLabel.textContent = `${done} / ${TOTAL_ITEMS} tasks done (${pct}%)`;
+  }
+  updateProgress();
+  wrap.appendChild(progWrap);
+
+  // sections
+  SECTIONS.forEach((section, si)=>{
+    const block = el('div','section-block');
+    const header = el('div','section-header');
+    const sectionTotal = section.subs.reduce((s,sub)=>s+sub.items.length,0);
+    function sectionDone(){
+      let c=0;
+      section.subs.forEach((sub,bi)=>sub.items.forEach((it,ii)=>{ if(entry.checks[checkKey(si,bi,ii)]) c++; }));
+      return c;
+    }
+    const countSpan = el('span','count', `${sectionDone()}/${sectionTotal}`);
+    header.innerHTML = `<h2>${section.name}</h2>`;
+    header.appendChild(countSpan);
+    const chev = el('span','chev'+(openSections[si]?' open':''),'›');
+    header.appendChild(chev);
+    const body = el('div','section-body'+(openSections[si]?' open':''));
+
+    section.subs.forEach((sub, bi)=>{
+      const subBlock = el('div','sub-block');
+      subBlock.appendChild(el('div','sub-title', sub.label));
+      sub.items.forEach((item, ii)=>{
+        const key = checkKey(si,bi,ii);
+        const checked = !!entry.checks[key];
+        const row = el('div','check-item'+(checked?' checked':''));
+        row.innerHTML = `<div class="check-box${checked?' checked':''}">${checked?'✓':''}</div><div class="check-label">${escapeHtml(item)}</div>`;
+        row.addEventListener('click', ()=>{
+          entry.checks[key] = !entry.checks[key];
+          touch();
+          const nowChecked = entry.checks[key];
+          row.classList.toggle('checked', nowChecked);
+          row.querySelector('.check-box').classList.toggle('checked', nowChecked);
+          row.querySelector('.check-box').textContent = nowChecked ? '✓' : '';
+          countSpan.textContent = `${sectionDone()}/${sectionTotal}`;
+          updateProgress();
+        });
+        subBlock.appendChild(row);
+      });
+      body.appendChild(subBlock);
+    });
+
+    header.addEventListener('click', ()=>{
+      openSections[si] = !openSections[si];
+      chev.classList.toggle('open', openSections[si]);
+      body.classList.toggle('open', openSections[si]);
+    });
+
+    block.appendChild(header);
+    block.appendChild(body);
+    wrap.appendChild(block);
+  });
+
+  // notes
+  const notesBlock = el('div','top-fields');
+  textField(notesBlock, 'notes', 'Notes', {textarea:true, placeholder:'Anything worth remembering for next time'});
+  wrap.appendChild(notesBlock);
+
+  const note = el('div','save-note','Everything here saves automatically on this device.');
+  wrap.appendChild(note);
+
+  return wrap;
+}
+
+// ---------- print / PDF export ----------
+function exportEntryPDF(entry){
+  const area = document.getElementById('printArea');
+  const sectionsHtml = SECTIONS.map((section, si)=>{
+    const subsHtml = section.subs.map((sub, bi)=>{
+      const itemsHtml = sub.items.map((item, ii)=>{
+        const checked = !!entry.checks[checkKey(si,bi,ii)];
+        return `<li><span class="box">${checked?'✓':''}</span>${escapeHtml(item)}</li>`;
+      }).join('');
+      return `<div class="print-sub"><h3>${escapeHtml(sub.label)}</h3><ul>${itemsHtml}</ul></div>`;
+    }).join('');
+    return `<div class="print-section"><h2>${escapeHtml(section.name)}</h2><div class="print-cols">${subsHtml}</div></div>`;
+  }).join('');
+
+  area.innerHTML = `
+    <div class="print-page">
+      <div class="p-header">
+        <h1>🧹 Cleaning Log Book</h1>
+      </div>
+      <div class="print-meta">
+        <span><b>Name:</b> ${escapeHtml(entry.name)||'—'}</span>
+        <span><b>Date:</b> ${escapeHtml(entry.date)||'—'}</span>
+        <span><b>Start:</b> ${escapeHtml(entry.startTime)||'—'}</span>
+        <span><b>End:</b> ${escapeHtml(entry.endTime)||'—'}</span>
+        <span><b>Progress:</b> ${countChecked(entry)}/${TOTAL_ITEMS}</span>
+      </div>
+      ${sectionsHtml}
+      ${entry.notes ? `<div class="print-section"><h2>Notes</h2><div style="font-size:11.5px;">${escapeHtml(entry.notes)}</div></div>` : ''}
+      <div class="print-footer">Cleaning Log Book — exported from your digital log</div>
+    </div>
+  `;
+  setTimeout(()=>window.print(), 60);
+}
+
+// ---------- confirm modal ----------
+function showConfirm(title, body, onOk){
+  const modal = document.getElementById('confirmModal');
+  document.getElementById('confirmTitle').textContent = title;
+  document.getElementById('confirmBody').textContent = body;
+  modal.classList.add('show');
+  const okBtn = document.getElementById('confirmOk');
+  const cancelBtn = document.getElementById('confirmCancel');
+  const cleanup = ()=>{ modal.classList.remove('show'); okBtn.onclick=null; cancelBtn.onclick=null; };
+  okBtn.onclick = ()=>{ cleanup(); onOk(); };
+  cancelBtn.onclick = cleanup;
+}
+function confirmClearAll(){
+  showConfirm('Clear all logs?', 'This deletes every cleaning log you\'ve recorded on this device. It can\'t be undone.', ()=>{
+    entries = []; saveEntries(); render();
+  });
+}
+function confirmDeleteEntry(id){
+  showConfirm('Delete this log?', 'This entry will be gone for good.', ()=>{
+    entries = entries.filter(e=>e.id!==id);
+    saveEntries();
+    if(view==='entry' && currentId===id){ view='list'; }
+    render();
+  });
+}
+
+// ---------- boot ----------
+loadAll();
+render();
+</script>
+</body>
+</html>
